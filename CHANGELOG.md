@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.
 - CI workflow (`.github/workflows/tests.yml`) runs the test suite on Linux and Windows on every branch push and pull request; the release workflow runs it first and builds nothing if it fails.
 
 ### Changed
+- Locked dependencies updated, including `pytubefix` 11.4.0, `yt-dlp` 2026.11.23 and `instaloader` 4.16.1. The building guide says to refresh them before each release.
 - All platforms keep an existing file and save the new one as `name_1`, `name_2`, …. YouTube used to overwrite it; Twitter/X skipped the download but reported success. The GUI's `collision_policy` setting (`rename` or `overwrite`) is now applied.
 - Twitter/X downloads no longer resume leftover partial files, which could belong to another post with the same title.
 - Linux packages declare the desktop GUI's system libraries: `Recommends` in the `.deb` (installed by default by `apt install ./file.deb`) and `optdepends` in the Arch packages, so `--gui` works on minimal installs while terminal-only systems can skip them.

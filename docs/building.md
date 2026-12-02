@@ -151,6 +151,15 @@ GUI settings and history still go to the per-user config/data directories descri
 
 ## Automated releases
 
+First refresh the locked versions. Binaries ship what `uv.lock` pins, and outdated `yt-dlp`, `pytubefix`, or `instaloader` are the usual reason downloads stop working:
+
+```bash
+uv lock --upgrade
+uv sync
+uv run pytest
+git commit -m "Update locked dependencies" uv.lock
+```
+
 Push an annotated or lightweight tag that matches `vX`, `vX.Y`, or `vX.Y.Z`:
 
 ```bash
