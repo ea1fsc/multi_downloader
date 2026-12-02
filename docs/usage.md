@@ -30,7 +30,7 @@ python multi_downloader.py --gui
 python multi_downloader.py -g
 ```
 
-Tabs: **Download** (analyze URL, pick YouTube stream, destination), **History** (SQLite log), **Settings** (default folder). Downloads run in a background thread. `--gui` ignores `--platform` / `--url` and the other one-shot flags.
+Tabs: **Download** (analyze URL, pick YouTube stream, destination), **History** (SQLite log; each download is `success`, `error`, or `cancelled`), **Settings** (default folder). Downloads run in a background thread. `--gui` ignores `--platform` / `--url` and the other one-shot flags.
 
 ## Direct module start
 

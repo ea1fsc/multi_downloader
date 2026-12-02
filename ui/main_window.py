@@ -584,6 +584,17 @@ class MainWindow(QMainWindow):
                         output_path=outcome.output_path,
                         status="success",
                     )
+            elif outcome.cancelled:
+                self._progress.setValue(0)
+                self._log_line("Cancelled.")
+                if job:
+                    self._history_svc.add_entry(
+                        platform=job.platform,
+                        url=job.url,
+                        title=title_guess,
+                        output_path=None,
+                        status="cancelled",
+                    )
             else:
                 self._log_line(f"Failed: {outcome.message}")
                 if job:

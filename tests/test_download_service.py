@@ -229,3 +229,70 @@ def test_execute_youtube_loads_video_with_job_kind(monkeypatch, tmp_path) -> Non
     )
     assert DownloadService().execute(job, threading.Event()).success
     assert kinds == [YoutubeKind.AUDIO_VIDEO]
+
+
+@pytest.mark.parametrize("platform", list(Platform))
+def test_execute_reports_cancellation(monkeypatch, tmp_path, platform) -> None:
+    """The user cancels while metadata loads: no transfer starts and the outcome is not an error."""
+    from app.services import download_service as ds
+
+    cancel = threading.Event()
+
+    class CancelledStream:
+        mime_type = "audio/webm"
+
+        def download(self, interrupt_checker, **_kwargs):
+            assert interrupt_checker()
+            return None
+
+    class FakeYoutube:
+        title = "t"
+        stream_monostate = type("Mono", (), {"on_progress": None})()
+
+        def register_on_progress_callback(self, _hook):
+            pass
+
+    def load_video(_url, kind=None):
+        cancel.set()
+        return FakeYoutube()
+
+    def fetch_info(_url):
+        cancel.set()
+        return {"title": "t", "ext": "mp4"}
+
+    def from_shortcode(_context, _shortcode):
+        cancel.set()
+        return type("Post", (), {"is_video": False, "url": "https://cdn/x", "date_local": None})()
+
+    def no_transfer(*_a, **_k):
+        raise AssertionError("transfer must not start")
+
+    monkeypatch.setattr(ds.yt_ad, "load_video", load_video)
+    monkeypatch.setattr(ds.yt_ad, "get_stream_by_itag", lambda *_a: CancelledStream())
+    monkeypatch.setattr(ds.tw_ad, "fetch_info", fetch_info)
+    monkeypatch.setattr(ds.tw_ad.yt_dlp, "YoutubeDL", no_transfer)
+    monkeypatch.setattr(ds.ig_ad.instaloader.Post, "from_shortcode", from_shortcode)
+    monkeypatch.setattr(ds.ig_ad, "download_media", no_transfer)
+    url = {
+        Platform.YOUTUBE: "https://youtu.be/dQw4w9WgXcQ",
+        Platform.TWITTER: "https://x.com/u/status/1",
+        Platform.INSTAGRAM: "https://www.instagram.com/p/ABC/",
+    }[platform]
+    job = DownloadJob(platform, url, str(tmp_path), youtube_kind=YoutubeKind.AUDIO, youtube_itag=251)
+    stages: list = []
+    outcome = DownloadService().execute(job, cancel, lambda ev: stages.append(ev.stage))
+    assert outcome.cancelled and not outcome.success
+    assert stages[-1] == ProgressStage.CANCELLED
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_failure_without_cancel_is_an_error(monkeypatch, tmp_path) -> None:
+    from app.services import download_service as ds
+
+    def boom(_url):
+        raise RuntimeError("offline")
+
+    monkeypatch.setattr(ds.tw_ad, "fetch_info", boom)
+    job = DownloadJob(Platform.TWITTER, "https://x.com/u/status/1", str(tmp_path))
+    outcome = DownloadService().execute(job, threading.Event())
+    assert not outcome.success and not outcome.cancelled

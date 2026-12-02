@@ -189,3 +189,12 @@ def test_job_uses_collision_policy(window, policy, expected):
     window._platform_combo.setCurrentIndex(window._platform_combo.findData(Platform.TWITTER))
     window._url_edit.setText("https://x.com/u/status/1")
     assert window._validate_job().overwrite is expected
+
+
+def test_cancelled_download_is_recorded_as_cancelled(window):
+    from app.domain.models import DownloadJob, DownloadOutcome
+
+    window._last_job = DownloadJob(Platform.TWITTER, "https://x.com/u/status/1", "out")
+    window._on_download_finished(DownloadOutcome(success=False, message="Download cancelled.", cancelled=True))
+    assert window._history_svc.list_entries()[0].status == "cancelled"
+    assert "Failed" not in window._log.toPlainText()

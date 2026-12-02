@@ -7,7 +7,7 @@ from typing import Callable
 
 import instaloader
 
-from app.domain.errors import DownloadError, ValidationError
+from app.domain.errors import DownloadCancelled, DownloadError, ValidationError
 # URL patterns live with the CLI module so both paths accept the same URLs.
 from Instagram.instagram_downloader import (  # noqa: F401
     INSTAGRAM_URL_REGEX,
@@ -39,7 +39,7 @@ def download_post(
     overwrite: bool = False,
 ) -> str:
     if cancel_event is not None and cancel_event.is_set():
-        raise DownloadError("Download cancelled.")
+        raise DownloadCancelled()
 
     loader = instaloader.Instaloader(save_metadata=False, download_comments=False)
     try:
@@ -59,6 +59,8 @@ def download_post(
     requested = filename_stem.strip() if filename_stem else ""
     media_url = post.video_url if post.is_video else post.url
 
+    if cancel_event is not None and cancel_event.is_set():
+        raise DownloadCancelled()
     if on_progress:
         on_progress(None, "Downloading media…")
     try:

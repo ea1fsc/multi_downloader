@@ -87,6 +87,7 @@ class DownloadOutcome:
     success: bool
     output_path: str | None = None
     message: str | None = None
+    cancelled: bool = False
 
 
 @dataclass

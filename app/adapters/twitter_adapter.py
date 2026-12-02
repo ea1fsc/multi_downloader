@@ -7,7 +7,7 @@ from typing import Callable
 
 import yt_dlp
 
-from app.domain.errors import DownloadError
+from app.domain.errors import DownloadCancelled, DownloadError
 # URL patterns live with the CLI module so both paths accept the same URLs.
 from Twitter.twitter_downloader import (  # noqa: F401
     FFMPEG_MISSING_NOTICE,
@@ -61,6 +61,8 @@ def download_tweet(
         elif status == "finished" and on_progress:
             on_progress(1.0, "Post-processing…")
 
+    if cancel_event is not None and cancel_event.is_set():
+        raise DownloadCancelled()
     download_dir = Path(output_dir)
     download_dir.mkdir(parents=True, exist_ok=True)
     media_format, has_ffmpeg = select_format()
@@ -90,6 +92,8 @@ def download_tweet(
             on_progress(1.0, f"Saved: {saved}")
         return saved
     except KeyboardInterrupt as exc:
-        raise DownloadError("Download cancelled.") from exc
+        raise DownloadCancelled() from exc
     except Exception as exc:
+        if cancel_event is not None and cancel_event.is_set():
+            raise DownloadCancelled() from exc
         raise DownloadError(f"Download failed: {exc}") from exc

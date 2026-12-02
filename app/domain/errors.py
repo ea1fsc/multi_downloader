@@ -11,3 +11,10 @@ class ValidationError(AppError):
 
 class DownloadError(AppError):
     """Download execution failed."""
+
+
+class DownloadCancelled(DownloadError):
+    """The user cancelled the download."""
+
+    def __init__(self, message: str = "Download cancelled.") -> None:
+        super().__init__(message)

@@ -10,7 +10,7 @@ from common import functions as func
 from app.adapters import instagram_adapter as ig_ad
 from app.adapters import twitter_adapter as tw_ad
 from app.adapters import youtube_adapter as yt_ad
-from app.domain.errors import DownloadError, ValidationError
+from app.domain.errors import DownloadCancelled, DownloadError, ValidationError
 from app.domain.models import DownloadJob, DownloadOutcome, MediaInfo, Platform, ProgressEvent, ProgressStage, YoutubeKind
 
 
@@ -110,6 +110,9 @@ class DownloadService:
                 return self._run_twitter(job, cancel_event, emit)
             if job.platform == Platform.INSTAGRAM:
                 return self._run_instagram(job, cancel_event, emit)
+        except DownloadCancelled as exc:
+            emit(ProgressStage.CANCELLED, str(exc))
+            return DownloadOutcome(success=False, message=str(exc), cancelled=True)
         except (ValidationError, DownloadError) as exc:
             emit(ProgressStage.ERROR, str(exc))
             return DownloadOutcome(success=False, message=str(exc))

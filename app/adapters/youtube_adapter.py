@@ -8,7 +8,7 @@ from typing import Callable
 
 import pytubefix as pyt
 
-from app.domain.errors import DownloadError, ValidationError
+from app.domain.errors import DownloadCancelled, DownloadError, ValidationError
 from app.domain.models import StreamOption, YoutubeKind
 from common import functions as func
 # URL patterns live with the CLI module so both paths accept the same URLs.
@@ -197,7 +197,7 @@ def download_stream(
         return final_path
     except Exception as exc:
         if cancel_event is not None and cancel_event.is_set():
-            raise DownloadError("Download cancelled.") from exc
+            raise DownloadCancelled() from exc
         raise DownloadError(f"Download failed: {exc}") from exc
     finally:
         yt.stream_monostate.on_progress = previous_progress
