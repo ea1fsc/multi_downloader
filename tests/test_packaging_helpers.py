@@ -79,7 +79,9 @@ def test_arch_package_files_are_owned_by_root(tmp_path) -> None:
     for member in members:
         assert (member.uid, member.gid, member.uname, member.gname) == (0, 0, "root", "root")
     binary_member = next(m for m in members if m.name == "usr/bin/multi-downloader")
-    assert binary_member.mode & 0o111
+    assert binary_member.mode == 0o755
+    pkginfo_member = next(m for m in members if m.name == ".PKGINFO")
+    assert pkginfo_member.mode == 0o644
 
 
 def test_deb_build_requests_root_ownership(tmp_path, monkeypatch) -> None:

@@ -10,7 +10,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 - uv support: `uv sync` creates `.venv/` with the pinned Python and the versions locked in the new `uv.lock`; pytest is in the `dev` dependency group and PyInstaller in `build`. CI and release builds install with `uv sync --frozen`, so they use the locked versions. pip and `requirements.txt` keep working.
-- CI workflow (`.github/workflows/tests.yml`) runs the test suite on every branch push and pull request; the release workflow runs it first and builds nothing if it fails.
+- CI workflow (`.github/workflows/tests.yml`) runs the test suite on Linux and Windows on every branch push and pull request; the release workflow runs it first and builds nothing if it fails.
 
 ### Changed
 - Linux packages declare the desktop GUI's system libraries: `Recommends` in the `.deb` (installed by default by `apt install ./file.deb`) and `optdepends` in the Arch packages, so `--gui` works on minimal installs while terminal-only systems can skip them.
@@ -26,6 +26,8 @@ All notable changes to this project will be documented in this file.
 - Twitter/X downloads report the saved file path (CLI and GUI history) instead of the folder.
 
 ### Fixed
+- YouTube CLI crashed with a traceback when the stream list could not be fetched (e.g. bot detection); it now prints the error, and one-shot runs exit with `1`.
+- The Arch package sets its file modes explicitly (`0755` binary, `0644` metadata) instead of copying them from the build machine.
 - Instagram downloads assumed `.jpg`/`.mp4`, but the file is saved with the extension of the server's `Content-Type` (e.g. `.webp`); the reported path and the name-collision check could be wrong. The extension is now taken from the response.
 - Instagram reported "Download completed" when a file with the same name already existed and nothing was downloaded. A free name (`name_1`, …) is used instead.
 - YouTube downloads cut short by an HTTP 404 (which pytubefix ignores) were reported as complete. The received size is now checked against the announced size.

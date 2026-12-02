@@ -95,9 +95,13 @@ def _chmod_executable(path: Path) -> None:
 
 
 def _root_owned(info: tarfile.TarInfo) -> tarfile.TarInfo:
-    """Ship files as root:root, never as the build user (pacman keeps archive ownership)."""
+    """Ship files as root:root with fixed modes, whatever the build user, umask or OS.
+
+    pacman keeps the archive's ownership and modes; Windows has no executable bit to copy.
+    """
     info.uid = info.gid = 0
     info.uname = info.gname = "root"
+    info.mode = 0o755 if info.name.startswith("usr/bin/") else 0o644
     return info
 
 

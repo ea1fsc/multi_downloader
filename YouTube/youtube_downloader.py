@@ -364,8 +364,12 @@ def main(
                 break
 
             # List and choose streams for the chosen kind
-            source = with_progressive_streams(url, yt) if kind == "audio+video" else yt
-            streams = get_streams_by_format(source, kind)
+            try:
+                source = with_progressive_streams(url, yt) if kind == "audio+video" else yt
+                streams = get_streams_by_format(source, kind)
+            except Exception as exc:  # noqa: BLE001 — e.g. bot detection or a player parsing error
+                print(f"Could not list streams: {exc}")
+                return 1 if preset_url else 0
             stream = choose_stream(
                 streams,
                 "audio" if kind == "audio" else ("audio+video" if kind == "audio+video" else "video"),

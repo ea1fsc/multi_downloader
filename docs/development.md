@@ -53,7 +53,7 @@ GUI tests use Qt's offscreen platform (`QT_QPA_PLATFORM=offscreen`, set by `test
 | `packaging/` | PyInstaller build and Linux package helpers |
 | `tests/` | pytest |
 | `docs/` | These guides (published to the wiki; see below) |
-| `.github/workflows/tests.yml` | `pytest` on every branch push and pull request (Ubuntu, Python 3.12, offscreen Qt); also run by `release.yml` before building |
+| `.github/workflows/tests.yml` | `pytest` on every branch push and pull request (Ubuntu and Windows, Python 3.12, offscreen Qt); also run by `release.yml` before building |
 | `.github/workflows/release.yml` | Tagged-release binaries and packages |
 
 Standalone builds: [Building](building.md).

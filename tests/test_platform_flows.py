@@ -353,3 +353,26 @@ def test_download_stream_to_rejects_empty_download_without_known_size(tmp_path):
 def test_download_stream_to_accepts_complete_download(tmp_path):
     final = yt.download_stream_to(_TruncatedStream(filesize=10, written=10), str(tmp_path), "x")
     assert os.path.getsize(final) == 10
+
+
+@pytest.mark.parametrize("mode", ["audio", "audio+video"])
+@pytest.mark.parametrize("one_shot, expected", [(True, 1), (False, 0)])
+def test_youtube_cli_reports_stream_listing_errors(monkeypatch, capsys, tmp_path, mode, one_shot, expected) -> None:
+    class BlockedVideo:
+        title = "t"
+
+        @property
+        def streams(self):
+            raise RuntimeError("bot detection")
+
+    url = "https://youtu.be/AAAAAAAAAAA"
+    monkeypatch.setattr(yt.func, "check_url_accessibility", lambda *_a, **_k: True)
+    monkeypatch.setattr(yt, "request_url", lambda: url)
+    monkeypatch.setattr(yt, "build_and_confirm_yt", lambda *_a, **_k: (True, BlockedVideo()))
+
+    code = yt.main(
+        preset_url=url if one_shot else None, output_dir=str(tmp_path), assume_yes=True, preset_mode=mode
+    )
+
+    assert code == expected
+    assert "Could not list streams: bot detection" in capsys.readouterr().out
