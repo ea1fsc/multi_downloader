@@ -35,6 +35,7 @@ def download_tweet(
     base_name: str,
     cancel_event,
     on_progress: Callable[[float | None, str], None] | None = None,
+    overwrite: bool = False,
 ) -> str:
     """Download best video+audio; returns the saved file path (directory if unknown)."""
 
@@ -58,10 +59,13 @@ def download_tweet(
     download_dir.mkdir(parents=True, exist_ok=True)
     saved_files: list[str] = []
     opts: dict = {
-        "outtmpl": build_output_template(download_dir, base_name),
+        "outtmpl": build_output_template(download_dir, base_name, overwrite),
         "format": "bestvideo+bestaudio/best",
         "merge_output_format": "mp4",
         "noplaylist": True,
+        # Never resume or reuse leftovers: they may belong to another post with the same title.
+        "continuedl": False,
+        "overwrites": overwrite,
         "progress_hooks": [_hook],
         "post_hooks": [saved_files.append],  # final path, after merging
         "quiet": True,

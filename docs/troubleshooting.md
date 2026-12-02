@@ -58,7 +58,7 @@ In interactive mode, a missing or non-writable path is rejected and you are prom
 
 ## Filename collisions
 
-Instagram appends `_1`, `_2`, … YouTube overwrites an existing file with the same name. Twitter/X (yt-dlp) keeps the existing file and skips the download. Choose a new name or a new folder.
+Every platform keeps the existing file and saves the new one as `name_1`, `name_2`, … The GUI can replace it instead: set `"collision_policy": "overwrite"` in `settings.json` ([Configuration](configuration.md)).
 
 ## Download another file / wrong URL reused
 

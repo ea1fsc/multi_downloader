@@ -376,3 +376,62 @@ def test_youtube_cli_reports_stream_listing_errors(monkeypatch, capsys, tmp_path
 
     assert code == expected
     assert "Could not list streams: bot detection" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("overwrite, name", [(False, "x_2.webm"), (True, "x.webm")])
+def test_youtube_collision_policy(tmp_path, overwrite, name):
+    (tmp_path / "x.webm").write_bytes(b"OLD")
+    (tmp_path / "x_1.webm").write_bytes(b"OLD")
+    final = yt.download_stream_to(_WritingStream(), str(tmp_path), "x", overwrite=overwrite)
+    assert final == str(tmp_path / name)
+    assert (tmp_path / name).read_bytes() == b"partial media"
+    assert (tmp_path / "x.webm").read_bytes() == (b"partial media" if overwrite else b"OLD")
+
+
+def test_instagram_overwrite_keeps_name(tmp_path):
+    (tmp_path / "x.jpg").write_bytes(b"OLD")
+    assert ig.build_target_stem(str(tmp_path), "x", "ABC", ".jpg", overwrite=True) == str(tmp_path / "x")
+
+
+@pytest.mark.parametrize(
+    "existing, stem",
+    [("clip.mp4", "clip_1"), ("CLIP.webm", "clip_1"), ("clip.f137.mp4", "clip_1"), ("clip.fhttp-2176.mp4", "clip_1"),
+     ("clip.mp4.part", "clip"), ("clip.f137.mp4.part", "clip"), ("clip.part", "clip"),
+     ("clip. Part two.mp4", "clip"), ("clips.mp4", "clip")],
+)
+def test_twitter_output_template_avoids_existing_files(tmp_path, existing, stem):
+    (tmp_path / existing).write_bytes(b"OLD")
+    assert tw.build_output_template(tmp_path, "clip") == str(tmp_path / f"{stem}.%(ext)s")
+    assert tw.build_output_template(tmp_path, "clip", overwrite=True) == str(tmp_path / "clip.%(ext)s")
+
+
+@pytest.mark.parametrize("overwrite, name", [(False, "same_1.mp4"), (True, "same.mp4")])
+def test_twitter_collision_policy_with_real_ytdlp(tmp_path, overwrite, name):
+    import functools
+    import http.server
+    import threading
+
+    from app.adapters import twitter_adapter
+
+    class QuietHandler(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *_args):
+            pass
+
+    www, out = tmp_path / "www", tmp_path / "out"
+    www.mkdir()
+    out.mkdir()
+    (www / "a.mp4").write_bytes(b"NEW CONTENT")
+    (out / "same.mp4").write_bytes(b"OLD")
+    (out / f"{name}.part").write_bytes(b"NEW")  # leftover that must not be resumed
+    handler = functools.partial(QuietHandler, directory=str(www))
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            saved = twitter_adapter.download_tweet(
+                f"http://127.0.0.1:{server.server_port}/a.mp4", {}, str(out), "same", None, overwrite=overwrite
+            )
+        finally:
+            server.shutdown()
+    assert saved == str(out / name)
+    assert (out / name).read_bytes() == b"NEW CONTENT"
+    assert (out / "same.mp4").read_bytes() == (b"NEW CONTENT" if overwrite else b"OLD")

@@ -158,6 +158,7 @@ def download_stream(
     filename_stem: str | None,
     cancel_event=None,
     on_progress: Callable[[float | None, str], None] | None = None,
+    overwrite: bool = False,
 ) -> str:
     """Download stream; returns final file path. Raises DownloadError on failure."""
 
@@ -187,6 +188,7 @@ def download_stream(
             output_dir,
             base_name,
             interrupt_checker=_interrupt if cancel_event is not None else None,
+            overwrite=overwrite,
         )
         if final_path is None:
             raise DownloadError("Download was interrupted before it finished.")

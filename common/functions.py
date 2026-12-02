@@ -56,6 +56,16 @@ def strip_extension(name: str, ext: str) -> str:
     return name
 
 
+def unique_stem(stem: str, is_taken: Callable[[str], bool]) -> str:
+    """Return ``stem``, or the first free ``stem_1``, ``stem_2``, … according to ``is_taken``."""
+    if not is_taken(stem):
+        return stem
+    counter = 1
+    while is_taken(f"{stem}_{counter}"):
+        counter += 1
+    return f"{stem}_{counter}"
+
+
 def ask_yes_no(prompt: str) -> bool:
     """Prompt until a valid yes/no answer is provided."""
     while True:

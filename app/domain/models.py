@@ -79,6 +79,7 @@ class DownloadJob:
     youtube_kind: YoutubeKind | None = None
     youtube_stream_index: int | None = None  # 1-based
     youtube_itag: int | None = None  # preferred over the index when set
+    overwrite: bool = False  # replace an existing file instead of using a free name
 
 
 @dataclass
@@ -92,7 +93,7 @@ class DownloadOutcome:
 class AppSettings:
     schema_version: int = 1
     default_download_dir: str | None = None
-    collision_policy: str = "rename"  # rename | overwrite (best-effort per platform)
+    collision_policy: str = "rename"  # rename | overwrite
 
 
 @dataclass

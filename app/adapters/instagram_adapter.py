@@ -36,6 +36,7 @@ def download_post(
     filename_stem: str | None,
     cancel_event,
     on_progress: Callable[[float | None, str], None] | None = None,
+    overwrite: bool = False,
 ) -> str:
     if cancel_event is not None and cancel_event.is_set():
         raise DownloadError("Download cancelled.")
@@ -62,7 +63,7 @@ def download_post(
         on_progress(None, "Downloading media…")
     try:
         final_file = download_media(
-            loader, media_url, output_dir, requested, shortcode, post.date_local, extension
+            loader, media_url, output_dir, requested, shortcode, post.date_local, extension, overwrite
         )
     except Exception as exc:
         err = str(exc)

@@ -13,6 +13,8 @@ All notable changes to this project will be documented in this file.
 - CI workflow (`.github/workflows/tests.yml`) runs the test suite on Linux and Windows on every branch push and pull request; the release workflow runs it first and builds nothing if it fails.
 
 ### Changed
+- All platforms keep an existing file and save the new one as `name_1`, `name_2`, …. YouTube used to overwrite it; Twitter/X skipped the download but reported success. The GUI's `collision_policy` setting (`rename` or `overwrite`) is now applied.
+- Twitter/X downloads no longer resume leftover partial files, which could belong to another post with the same title.
 - Linux packages declare the desktop GUI's system libraries: `Recommends` in the `.deb` (installed by default by `apt install ./file.deb`) and `optdepends` in the Arch packages, so `--gui` works on minimal installs while terminal-only systems can skip them.
 - The release build installs the xcb-util, xkbcommon-x11 and fontconfig libraries so PyInstaller bundles them into the Linux binary.
 - YouTube streams are listed best quality first (audio by bitrate, video by resolution then fps), so `--yes` and the GUI default pick the best stream instead of the first one returned by YouTube.
@@ -26,6 +28,7 @@ All notable changes to this project will be documented in this file.
 - Twitter/X downloads report the saved file path (CLI and GUI history) instead of the folder.
 
 ### Fixed
+- GUI failed to start when `settings.json` was damaged or held values of the wrong type; defaults are used instead.
 - YouTube CLI crashed with a traceback when the stream list could not be fetched (e.g. bot detection); it now prints the error, and one-shot runs exit with `1`.
 - The Arch package sets its file modes explicitly (`0755` binary, `0644` metadata) instead of copying them from the build machine.
 - Instagram downloads assumed `.jpg`/`.mp4`, but the file is saved with the extension of the server's `Content-Type` (e.g. `.webp`); the reported path and the name-collision check could be wrong. The extension is now taken from the response.

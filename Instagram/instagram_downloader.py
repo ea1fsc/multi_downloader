@@ -52,21 +52,16 @@ def extract_shortcode(url: str) -> str:
     return shortcode
 
 
-def build_target_stem(download_dir: str, requested_name: str, shortcode: str, ext: str) -> str:
-    """Build a non-conflicting path stem for Instaloader downloads."""
+def build_target_stem(
+    download_dir: str, requested_name: str, shortcode: str, ext: str, overwrite: bool = False
+) -> str:
+    """Build a path stem for Instaloader downloads, non-conflicting unless ``overwrite``."""
     base_name = func.sanitize_filename(func.strip_extension(requested_name, ext)) if requested_name else shortcode
     if not base_name:
         base_name = shortcode
 
-    full_path = os.path.join(download_dir, f"{base_name}{ext}")
-    if not os.path.exists(full_path):
-        return os.path.splitext(full_path)[0]
-
-    path_without_ext, _ = os.path.splitext(full_path)
-    counter = 1
-    while os.path.exists(f"{path_without_ext}_{counter}{ext}"):
-        counter += 1
-    return f"{path_without_ext}_{counter}"
+    stem = os.path.join(download_dir, base_name)
+    return stem if overwrite else func.unique_stem(stem, lambda s: os.path.exists(f"{s}{ext}"))
 
 
 def extension_from_content_type(content_type: str | None, default_ext: str) -> str:
@@ -86,18 +81,20 @@ def download_media(
     shortcode: str,
     mtime,
     default_ext: str,
+    overwrite: bool = False,
 ) -> str:
     """Download ``media_url`` and return the real saved path.
 
     Instaloader's download_pic picks the extension from the Content-Type (e.g. '.webp')
     and silently skips when that file exists, so the path is decided here instead: the
-    extension comes from the response and the name is made unique for that extension.
+    extension comes from the response and the name is made unique for that extension
+    (unless ``overwrite``).
     """
     resp = loader.context.get_raw(media_url)
     ext = extension_from_content_type(resp.headers.get("Content-Type"), default_ext)
     # A typed "name.jpg" must not become "name.jpg.webp".
     requested = func.strip_extension(requested_name, default_ext) if requested_name else ""
-    path = build_target_stem(download_dir, requested, shortcode, ext) + ext
+    path = build_target_stem(download_dir, requested, shortcode, ext, overwrite) + ext
     try:
         loader.context.write_raw(resp, path)
     finally:

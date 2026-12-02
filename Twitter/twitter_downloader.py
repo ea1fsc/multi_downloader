@@ -31,13 +31,33 @@ def is_valid_twitter_url(url: str) -> bool:
     return bool(url and TWITTER_URL_REGEX.search(url.strip()))
 
 
-def build_output_template(download_dir: Path, base_name: str) -> str:
-    """yt-dlp output template for ``base_name``.
+def _stem_is_taken(download_dir: Path, stem: str) -> bool:
+    """True when ``stem`` already has a media file in ``download_dir``.
+
+    The extension is unknown before the download, so any one counts, as does a leftover
+    single-format file ("stem.f137.mp4"), which yt-dlp would reuse as if it were this post's.
+    Unfinished ".part"/".ytdl" files do not count: downloads restart from scratch.
+    """
+    prefix = f"{stem}.".casefold()
+    for entry in os.listdir(download_dir):
+        name = entry.casefold()
+        if not name.startswith(prefix):
+            continue
+        rest = name[len(prefix):]
+        if re.fullmatch(r"(?:f[\w-]+\.)?(?!(?:part|ytdl)$)\w+", rest):
+            return True
+    return False
+
+
+def build_output_template(download_dir: Path, base_name: str, overwrite: bool = False) -> str:
+    """yt-dlp output template for ``base_name``, using a free name unless ``overwrite``.
 
     A literal '%' must be escaped or yt-dlp expands it as a template field, and
     a trailing '.mp4' is dropped because the merged file is already '.mp4'.
     """
     stem = func.strip_extension(base_name, ".mp4") or "twitter_video"
+    if not overwrite:
+        stem = func.unique_stem(stem, lambda s: _stem_is_taken(download_dir, s))
     return str(download_dir / f"{stem.replace('%', '%%')}.%(ext)s")
 
 
@@ -106,6 +126,9 @@ def download_tweet_video(
         "format": "bestvideo+bestaudio/best",
         "merge_output_format": "mp4",
         "noplaylist": True,
+        # Never resume or reuse leftovers: they may belong to another post with the same title.
+        "continuedl": False,
+        "overwrites": False,
         "post_hooks": [saved_files.append],  # final path, after merging
     }
 

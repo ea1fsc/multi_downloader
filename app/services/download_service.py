@@ -150,6 +150,7 @@ class DownloadService:
             job.filename_stem,
             cancel_event=cancel_event,
             on_progress=bridge,
+            overwrite=job.overwrite,
         )
         emit(ProgressStage.DONE, f"Finished: {path}", 1.0)
         return DownloadOutcome(success=True, output_path=path)
@@ -168,6 +169,7 @@ class DownloadService:
             base,
             cancel_event,
             on_progress=self._progress_bridge(emit, cancel_event),
+            overwrite=job.overwrite,
         )
         emit(ProgressStage.DONE, f"Finished: {path}", 1.0)
         return DownloadOutcome(success=True, output_path=path)
@@ -179,6 +181,7 @@ class DownloadService:
             job.filename_stem,
             cancel_event,
             on_progress=self._progress_bridge(emit, cancel_event),
+            overwrite=job.overwrite,
         )
         emit(ProgressStage.DONE, f"Finished: {path}", 1.0)
         return DownloadOutcome(success=True, output_path=path)

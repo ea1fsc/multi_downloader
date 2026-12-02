@@ -482,6 +482,7 @@ class MainWindow(QMainWindow):
 
         plat = self._current_platform()
         name = self._name_edit.text().strip() or None
+        overwrite = self._settings.collision_policy == "overwrite"
 
         if plat == Platform.YOUTUBE:
             idx = self._stream_combo.currentData()
@@ -503,9 +504,10 @@ class MainWindow(QMainWindow):
                 youtube_kind=kind,
                 youtube_stream_index=int(idx),
                 youtube_itag=option.itag if option else None,
+                overwrite=overwrite,
             )
 
-        return DownloadJob(platform=plat, url=url, output_dir=out, filename_stem=name)
+        return DownloadJob(platform=plat, url=url, output_dir=out, filename_stem=name, overwrite=overwrite)
 
     def _on_download(self) -> None:
         job = self._validate_job()

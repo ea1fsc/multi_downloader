@@ -21,16 +21,17 @@ class SettingsService:
         if not self._path.is_file():
             return AppSettings()
         try:
-            raw: dict[str, Any] = json.loads(self._path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, OSError):
+            raw: Any = json.loads(self._path.read_text(encoding="utf-8"))
+        except (ValueError, OSError):  # ValueError: invalid JSON or invalid UTF-8
             return AppSettings()
-        schema = int(raw.get("schema_version", 1))
-        if schema != 1:
+        # Hand-edited or damaged values fall back to the defaults instead of blocking startup.
+        if not isinstance(raw, dict) or raw.get("schema_version", 1) != 1:
             return AppSettings()
+        download_dir = raw.get("default_download_dir")
+        policy = raw.get("collision_policy")
         return AppSettings(
-            schema_version=schema,
-            default_download_dir=raw.get("default_download_dir"),
-            collision_policy=str(raw.get("collision_policy", "rename")),
+            default_download_dir=download_dir if isinstance(download_dir, str) else None,
+            collision_policy=policy if policy in ("rename", "overwrite") else "rename",
         )
 
     def save(self, settings: AppSettings) -> None:

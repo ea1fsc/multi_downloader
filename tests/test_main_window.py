@@ -179,3 +179,13 @@ def test_analyze_error_dialog_shows_text_literally(window, monkeypatch):
     window._download_svc.analyze = failing
     _analyze(window, URL_A)
     assert _rendered_text(shown[-1]) == HOSTILE
+
+
+@pytest.mark.parametrize("policy, expected", [("rename", False), ("overwrite", True)])
+def test_job_uses_collision_policy(window, policy, expected):
+    window._settings.collision_policy = policy
+    _analyze(window, URL_A)
+    assert window._validate_job().overwrite is expected
+    window._platform_combo.setCurrentIndex(window._platform_combo.findData(Platform.TWITTER))
+    window._url_edit.setText("https://x.com/u/status/1")
+    assert window._validate_job().overwrite is expected

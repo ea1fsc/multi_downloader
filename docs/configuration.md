@@ -32,6 +32,8 @@ If you leave the folder prompt empty, `common/functions.py` picks:
 
 The chosen path must exist and be writable. The CLI has no setting to change this permanently. In the GUI, **Settings** stores a default folder in JSON via `platformdirs` (`multi_downloader/settings.json` under the user config directory). Download history is SQLite in the user data directory.
 
+`collision_policy` in the same JSON file decides what a GUI download does when the file already exists: `rename` (default) saves `name_1`, `name_2`, …; `overwrite` replaces it. The CLI always renames. Edit it while the GUI is closed. A damaged file or an invalid value falls back to the defaults.
+
 `--output` bypasses that prompt when you use `--platform`.
 
 ## Confirmations

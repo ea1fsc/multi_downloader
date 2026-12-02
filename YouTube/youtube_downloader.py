@@ -239,15 +239,18 @@ def download_stream_to(
     directory: str,
     base_name: str,
     interrupt_checker: Optional[Callable[[], bool]] = None,
+    overwrite: bool = False,
 ) -> Optional[str]:
-    """Download ``stream`` to ``<directory>/<base_name><ext>``; return that path, or None if interrupted.
+    """Download ``stream`` to ``<directory>/<base_name><ext>``; return the final path, or None if interrupted.
+
+    An existing file is kept and a free name (``name_1``, …) is used, unless ``overwrite``.
 
     pytubefix's default target is ``<video title>.<ext>`` in ``directory``, opened with "wb",
     which silently replaced any user file with that name. The data goes to a unique hidden
     temp file instead, which is moved into place only when complete and removed otherwise.
     """
     ext = stream_extension(stream)
-    final_path = os.path.join(directory, f"{final_file_stem(base_name, ext)}{ext}")
+    stem = os.path.join(directory, final_file_stem(base_name, ext))
     # Not tempfile.mkstemp: it creates the file 0600 and the download would keep that mode.
     tmp_name = f".multi-downloader-{uuid.uuid4().hex}.part"
     tmp_path = os.path.join(directory, tmp_name)
@@ -267,6 +270,10 @@ def download_stream_to(
             raise IncompleteDownloadError(
                 f"Download incomplete: received {actual} of {expected if expected is not None else '?'} bytes."
             )
+        # Picked after the transfer, so files created meanwhile are kept too.
+        if not overwrite:
+            stem = func.unique_stem(stem, lambda s: os.path.exists(f"{s}{ext}"))
+        final_path = f"{stem}{ext}"
         os.replace(tmp_path, final_path)
         return final_path
     finally:

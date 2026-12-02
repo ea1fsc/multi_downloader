@@ -7,6 +7,8 @@ from pathlib import Path
 import pytest
 import requests
 
+from app.domain.models import AppSettings
+from app.services.settings_service import SettingsService
 from Instagram.instagram_downloader import build_target_stem, extract_shortcode, get_instagram_url
 from Twitter.twitter_downloader import request_twitter_url
 from YouTube.youtube_downloader import request_url
@@ -162,3 +164,19 @@ def test_twitter_output_template_escapes_percent_and_mp4(tmp_path: Path) -> None
 
     assert build_output_template(tmp_path, "100% a %(id)s") == str(tmp_path / "100%% a %%(id)s.%(ext)s")
     assert build_output_template(tmp_path, "clip.mp4") == str(tmp_path / "clip.%(ext)s")
+
+
+@pytest.mark.parametrize(
+    "content",
+    [b"[]", b"null", b"{", b"\xff\xfe", b'{"schema_version": "x"}', b'{"schema_version": null}',
+     b'{"default_download_dir": 5, "collision_policy": []}'],
+)
+def test_damaged_settings_fall_back_to_defaults(tmp_path: Path, content: bytes) -> None:
+    (tmp_path / "settings.json").write_bytes(content)
+    assert SettingsService(tmp_path).load() == AppSettings()
+
+
+def test_settings_round_trip(tmp_path: Path) -> None:
+    settings = AppSettings(default_download_dir="/media", collision_policy="overwrite")
+    SettingsService(tmp_path).save(settings)
+    assert SettingsService(tmp_path).load() == settings
