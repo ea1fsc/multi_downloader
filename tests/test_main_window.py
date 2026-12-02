@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import threading
 
 import pytest
 
@@ -45,11 +46,18 @@ def window(tmp_path, monkeypatch):
     w.warnings = warnings
     yield w
     w.close()
+    _wait_for_analysis(w)
 
 
 def _analyze(w, url: str) -> None:
     w._url_edit.setText(url)
     w._on_analyze()
+    _wait_for_analysis(w)
+
+
+def _wait_for_analysis(w) -> None:
+    assert w._analyze_pool.waitForDone(5000)
+    QtWidgets.QApplication.processEvents()  # deliver the worker's queued signal
 
 
 def test_new_analysis_replaces_auto_filled_name(window):
@@ -198,3 +206,65 @@ def test_cancelled_download_is_recorded_as_cancelled(window):
     window._on_download_finished(DownloadOutcome(success=False, message="Download cancelled.", cancelled=True))
     assert window._history_svc.list_entries()[0].status == "cancelled"
     assert "Failed" not in window._log.toPlainText()
+
+
+@pytest.fixture
+def slow_analysis(window):
+    """Analyses block until the returned event is set."""
+    release = threading.Event()
+    original = window._download_svc.analyze
+
+    def analyze(plat, url, youtube_kind=None):
+        assert threading.current_thread() is not threading.main_thread()
+        assert release.wait(5)
+        return original(plat, url, youtube_kind=youtube_kind)
+
+    window._download_svc.analyze = analyze
+    yield release
+    release.set()
+
+
+def test_analysis_does_not_block_the_window(window, slow_analysis):
+    window._url_edit.setText(URL_A)
+    window._on_analyze()  # would never return on the UI thread: nothing releases it yet
+    assert not window._analyze_btn.isEnabled()
+    assert window._validate_job() is None
+    slow_analysis.set()
+    _wait_for_analysis(window)
+    assert window._analyze_btn.isEnabled()
+    assert window._validate_job().url == URL_A
+
+
+def test_result_of_outdated_analysis_is_dropped(window, slow_analysis):
+    window._url_edit.setText(URL_A)
+    window._on_analyze()
+    window._url_edit.setText(URL_B)
+    assert window._analyze_btn.isEnabled()  # the new URL can be analyzed right away
+    slow_analysis.set()
+    _wait_for_analysis(window)
+    assert window._stream_combo.count() == 0
+    assert window._name_edit.text() == ""
+
+
+def test_failed_analysis_can_be_retried(window):
+    def failing(*_a, **_k):
+        raise RuntimeError("offline")
+
+    window._download_svc.analyze = failing
+    _analyze(window, URL_A)
+    assert window._analyze_btn.isEnabled()
+    assert window._info_label.text() == "Analysis failed."
+
+
+def test_no_dialog_after_closing_during_analysis(window, slow_analysis):
+    def failing(*_a, **_k):
+        slow_analysis.wait(5)
+        raise RuntimeError("offline")
+
+    window._download_svc.analyze = failing
+    window._url_edit.setText(URL_A)
+    window._on_analyze()
+    window.close()
+    slow_analysis.set()
+    _wait_for_analysis(window)
+    assert window.warnings == []

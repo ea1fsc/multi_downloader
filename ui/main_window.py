@@ -31,12 +31,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from app.domain.models import DownloadJob, Platform, ProgressStage, StreamOption, YoutubeKind
+from app.domain.models import DownloadJob, MediaInfo, Platform, ProgressStage, StreamOption, YoutubeKind
 from app.services.download_service import DownloadService
 from app.services.history_service import HistoryService
 from app.services.settings_service import SettingsService
 from common import functions as func
-from ui.workers import DownloadSignals, run_download_task
+from ui.workers import AnalyzeRequest, AnalyzeSignals, AnalyzeTask, DownloadSignals, run_download_task
 
 
 class MainWindow(QMainWindow):
@@ -56,6 +56,13 @@ class MainWindow(QMainWindow):
         self._download_signals = DownloadSignals()
         self._download_signals.progress.connect(self._on_download_progress)
         self._download_signals.finished.connect(self._on_download_finished)
+
+        # Own pool: analyses must not take the worker threads downloads need.
+        self._analyze_pool = QThreadPool(self)
+        self._analyze_signals = AnalyzeSignals()
+        self._analyze_signals.finished.connect(self._on_analyze_finished)
+        # Increased whenever a pending analysis stops being wanted; its result is then dropped.
+        self._analyze_id = 0
 
         self._last_job: DownloadJob | None = None
         self._last_job_title: str | None = None
@@ -267,7 +274,13 @@ class MainWindow(QMainWindow):
         self._name_edit.clear()
         self._invalidate_analysis()
 
+    def _drop_pending_analysis(self) -> None:
+        self._analyze_id += 1
+        self._analyze_btn.setText("Analyze")
+        self._analyze_btn.setEnabled(True)
+
     def _clear_streams(self) -> None:
+        self._drop_pending_analysis()
         self._analyzed_kind = None
         self._last_youtube_streams = []
         self._stream_combo.clear()
@@ -420,15 +433,27 @@ class MainWindow(QMainWindow):
         plat = self._current_platform()
         self._clear_streams()
         self._analyzed_url = None
-        try:
-            kind = self._current_youtube_kind() if plat == Platform.YOUTUBE else None
-            info = self._download_svc.analyze(plat, url, youtube_kind=kind)
-        except Exception as exc:
-            if show_dialogs:
+        kind = self._current_youtube_kind() if plat == Platform.YOUTUBE else None
+        self._analyze_btn.setText("Analyzing…")
+        self._analyze_btn.setEnabled(False)
+        self._info_label.setText("Analyzing…")
+        request = AnalyzeRequest(self._analyze_id, plat, url, kind, show_dialogs)
+        self._analyze_pool.start(AnalyzeTask(self._download_svc, request, self._analyze_signals))
+
+    def _on_analyze_finished(
+        self, request: AnalyzeRequest, info: MediaInfo | None, error: Exception | None
+    ) -> None:
+        if request.id != self._analyze_id:
+            return  # the URL, mode or platform changed meanwhile
+        self._drop_pending_analysis()
+        url, plat, kind = request.url, request.platform, request.youtube_kind
+        if error is not None or info is None:
+            self._info_label.setText("Analysis failed.")
+            if request.show_dialogs:
                 # Error text can quote remote content; escaped inside <p> so Qt shows it literally.
-                QMessageBox.warning(self, "Analyze failed", f"<p>{html.escape(str(exc))}</p>")
+                QMessageBox.warning(self, "Analyze failed", f"<p>{html.escape(str(error))}</p>")
             else:
-                self._log_line(f"[analyze] {exc}")
+                self._log_line(f"[analyze] {error}")
             return
 
         self._last_analyzed_title = info.title
@@ -460,9 +485,8 @@ class MainWindow(QMainWindow):
 
         platform_name = self._platform_display_name(plat)
         if plat == Platform.YOUTUBE:
-            mode_label = self._current_youtube_kind().value
             self._log_line(
-                f"Analyzed ({platform_name}): url={url} | mode={mode_label} | streams={len(info.youtube_streams)}"
+                f"Analyzed ({platform_name}): url={url} | mode={kind.value} | streams={len(info.youtube_streams)}"
             )
         else:
             self._log_line(f"Analyzed ({platform_name}): url={url}")
@@ -541,6 +565,9 @@ class MainWindow(QMainWindow):
                 return
             # The app waits for the worker on exit; cancelling lets it finish early.
             self._cancel_event.set()
+        # A result arriving after this must not open dialogs.
+        self._analyze_timer.stop()
+        self._drop_pending_analysis()
         super().closeEvent(event)
 
     def _on_cancel(self) -> None:

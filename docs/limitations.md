@@ -21,7 +21,7 @@ Progressive (`audio+video`) streams are usually only **360p** today, and only so
 ## Desktop UI
 
 - `python multi_downloader.py --gui` prints an install hint if PySide6 is missing (`uv sync`, or `pip install -r requirements.txt`).
-- Analyze runs on the UI thread and can freeze the window until metadata returns.
+- Analyze runs in the background and cannot be cancelled; changing the URL, mode, or platform discards its result. Closing the window during an analysis leaves the process running until the request ends.
 - Instagram cancel only applies before the transfer starts. `collision_policy` has no control in the Settings tab; edit `settings.json` ([Configuration](configuration.md)).
 - Closing the window during a download asks for confirmation and cancels it. The app still waits for the transfer to stop, so an Instagram download that already started runs to completion first.
 - Changing the URL or the YouTube mode discards the last analysis; analyze again before downloading.
