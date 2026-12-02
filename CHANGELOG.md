@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ### Security
 - Linux packages installed `/usr/bin/multi-downloader` owned by the build user (e.g. uid 1001 on CI) instead of root, letting that uid replace a binary on everyone's `PATH`. The `.deb` is now built with `dpkg-deb --root-owner-group` and the Arch package stores `root:root` ownership.
 - The release workflow granted `contents: write` to every job, including builds that install unpinned third-party packages. Write access is now limited to the `release` job.
+- GitHub Actions in all workflows are pinned to commit SHAs instead of movable tags.
 
 ### Added
 - uv support: `uv sync` creates `.venv/` with the pinned Python and the versions locked in the new `uv.lock`; pytest is in the `dev` dependency group and PyInstaller in `build`. CI and release builds install with `uv sync --frozen`, so they use the locked versions. pip and `requirements.txt` keep working.
