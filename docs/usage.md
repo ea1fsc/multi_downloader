@@ -47,7 +47,7 @@ python YouTube/youtube_downloader.py
 Every platform:
 
 1. Asks for a URL (unless `--url` was passed).
-2. GETs the URL with `requests` (`check_url_accessibility`). HTTP 200 is required before metadata fetch.
+2. GETs the URL with `requests` (`check_url_accessibility`). A connection error, HTTP 404, or 410 stops here; any other status is left for the platform library to judge.
 3. Asks for a destination directory (unless `--output` was passed). Enter = [default Downloads](configuration.md).
 4. Asks for a file name. Enter = platform default (shortcode, tweet title, or video title). Characters `\ / * ? : " < > |` become `_`, control characters (such as line breaks) become spaces, trailing dots and spaces are removed, Windows reserved names (`CON`, `NUL`, …) get a `_` prefix, and names are cut to 200 bytes.
 

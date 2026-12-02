@@ -28,6 +28,7 @@ All notable changes to this project will be documented in this file.
 - Twitter/X downloads report the saved file path (CLI and GUI history) instead of the folder.
 
 ### Fixed
+- The URL check rejected posts when the site answered anything but HTTP 200 (e.g. 403 or 429 to non-browser clients) although the platform library could fetch them. It now stops only on connection errors, 404 and 410, and no longer downloads the whole page.
 - GUI history recorded cancelled downloads as `error`; they are now `cancelled`. Cancelling while Instagram or Twitter/X metadata loads stops before the transfer starts.
 - Twitter/X downloads aborted without ffmpeg when the post had separate video and audio formats. A format that already includes audio is used instead, with a notice; the Linux packages recommend ffmpeg and the docs mention it.
 - GUI failed to start when `settings.json` was damaged or held values of the wrong type; defaults are used instead.

@@ -11,14 +11,24 @@ from typing import Callable
 import requests
 
 
+_CHECK_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; multi-downloader)"}
+_MISSING_PAGE_STATUSES = frozenset({404, 410})
+
+
 def check_url_accessibility(url: str, timeout: int = 10, *, quiet: bool = False) -> bool:
-    """Check whether a URL is reachable."""
+    """Quick check that stops early only when the site is down or the page does not exist.
+
+    Sites answer 401, 403, 429 or even 5xx to generic HTTP clients for posts that the
+    platform library can still fetch, so other statuses are left for it to judge.
+    """
     try:
-        response = requests.get(url, timeout=timeout)
-        if response.status_code == 200:
+        # stream=True: only the status matters, so the page body is not downloaded.
+        with requests.get(url, timeout=timeout, headers=_CHECK_HEADERS, stream=True) as response:
+            status = response.status_code
+        if status not in _MISSING_PAGE_STATUSES:
             return True
         if not quiet:
-            print(f"URL returned status code {response.status_code}.")
+            print(f"URL returned status code {status}.")
         return False
     except requests.RequestException as exc:
         if not quiet:

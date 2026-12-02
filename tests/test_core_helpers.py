@@ -70,12 +70,25 @@ def test_get_valid_download_directory_retries_when_invalid(tmp_path: Path) -> No
     assert selected == str(tmp_path)
 
 
-def test_check_url_accessibility_ok(monkeypatch: pytest.MonkeyPatch) -> None:
-    class Response:
-        status_code = 200
+@pytest.mark.parametrize(
+    "status, expected",
+    [(200, True), (401, True), (403, True), (429, True), (503, True), (404, False), (410, False)],
+)
+def test_check_url_accessibility_status(monkeypatch: pytest.MonkeyPatch, status: int, expected: bool) -> None:
+    calls: list[dict] = []
 
-    monkeypatch.setattr(func.requests, "get", lambda *args, **kwargs: Response())
-    assert func.check_url_accessibility("https://example.com") is True
+    def fake_get(_url, **kwargs):
+        calls.append(kwargs)
+        response = requests.Response()
+        response.status_code = status
+        response.close = lambda: calls.append({"closed": True})
+        return response
+
+    monkeypatch.setattr(func.requests, "get", fake_get)
+    assert func.check_url_accessibility("https://example.com", quiet=True) is expected
+    assert calls[0]["stream"] is True
+    assert "python-requests" not in calls[0]["headers"]["User-Agent"]
+    assert calls[-1] == {"closed": True}
 
 
 def test_check_url_accessibility_request_exception(monkeypatch: pytest.MonkeyPatch) -> None:

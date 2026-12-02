@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Work top-down: venv → libraries import → URL format → HTTP 200 → platform library error.
+Work top-down: venv → libraries import → URL format → URL reachable → platform library error.
 
 ## Process will not start
 
@@ -23,7 +23,7 @@ Details: [Platforms](platforms.md).
 
 ## “URL returned status code …” / accessibility check fails
 
-`requests.get` did not get HTTP 200. Causes: private content, region block, login wall, dead link, or the site blocking datacenter IPs. Open the same URL in a browser on that machine. There is no cookie flag in this CLI.
+The site could not be reached, or it answered HTTP 404 or 410 (deleted post or wrong link). Open the same URL in a browser on that machine. Login walls, region blocks, and rate limits (HTTP 401, 403, 429, …) do not stop here; they show up as an error from the platform library if it cannot fetch the post. There is no cookie flag in this CLI.
 
 ## Instagram HTTP 403
 
