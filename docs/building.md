@@ -114,7 +114,7 @@ sudo apt install ./dist/multi-downloader_0.4_amd64.deb
 
 Replace `0.4` with the version you are packaging. The helper also writes an Arch `pkg.tar.xz` next to the `.deb`; you can ignore that file on Debian.
 
-The `.deb` only depends on `libc6`. The system libraries the desktop GUI needs (OpenGL/EGL, xcb, xkbcommon, fontconfig, D-Bus, Wayland, GLib) are declared as **Recommends**: `apt install ./file.deb` installs them by default, so `--gui` works on a minimal system, while servers can skip them with `--no-install-recommends` and still use the terminal mode. `dpkg -i` does not install dependencies or recommendations; prefer `apt install`.
+The `.deb` only depends on `libc6`. The system libraries the desktop GUI needs (OpenGL/EGL, xcb, xkbcommon, fontconfig, D-Bus, Wayland, GLib) are declared as **Recommends**: `apt install ./file.deb` installs them by default, so `--gui` works on a minimal system, while servers can skip them with `--no-install-recommends` and still use the terminal mode. `dpkg -i` does not install dependencies or recommendations; prefer `apt install`. `ffmpeg` (best-quality Twitter/X downloads) is recommended the same way; it is not bundled into the binary on any OS.
 
 ### Arch Linux and derivatives
 

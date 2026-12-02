@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Optional, Tuple
 
 import yt_dlp
+from yt_dlp.postprocessor.ffmpeg import FFmpegPostProcessor
 
 # Local imports
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -59,6 +60,20 @@ def build_output_template(download_dir: Path, base_name: str, overwrite: bool = 
     if not overwrite:
         stem = func.unique_stem(stem, lambda s: _stem_is_taken(download_dir, s))
     return str(download_dir / f"{stem.replace('%', '%%')}.%(ext)s")
+
+
+FFMPEG_MISSING_NOTICE = "ffmpeg was not found: downloading the best format that already includes audio."
+
+
+def select_format() -> tuple[str, bool]:
+    """Return (yt-dlp format, whether ffmpeg is available).
+
+    Merging separate video and audio needs ffmpeg; yt-dlp aborts without it, so a
+    single-file format is tried first in that case.
+    """
+    if FFmpegPostProcessor().available:
+        return "bestvideo+bestaudio/best", True
+    return "best/bestvideo+bestaudio", False
 
 
 def request_twitter_url() -> str:
@@ -120,10 +135,13 @@ def download_tweet_video(
     if not base_name:
         base_name = "twitter_video"
 
+    media_format, has_ffmpeg = select_format()
+    if not has_ffmpeg:
+        print(FFMPEG_MISSING_NOTICE)
     saved_files: list[str] = []
     opts = {
         "outtmpl": build_output_template(download_dir, base_name),
-        "format": "bestvideo+bestaudio/best",
+        "format": media_format,
         "merge_output_format": "mp4",
         "noplaylist": True,
         # Never resume or reuse leftovers: they may belong to another post with the same title.

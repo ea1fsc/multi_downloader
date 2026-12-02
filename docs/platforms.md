@@ -18,7 +18,7 @@ What each downloader accepts and writes. Pair with [Usage](usage.md).
 
 **URLs:** `https://twitter.com/<user>/status/<digits>` or `https://x.com/…` (optional `www.` or `mobile.`). `…/i/web/status/<digits>` share links work too.
 
-**Engine:** `yt-dlp` metadata (`skip_download`), then download with `format: bestvideo+bestaudio/best` and `merge_output_format: mp4`.
+**Engine:** `yt-dlp` metadata (`skip_download`), then download with `format: bestvideo+bestaudio/best` and `merge_output_format: mp4`. Merging needs **ffmpeg** on `PATH`; without it the app says so and downloads the best format that already includes audio, which can be lower quality.
 
 **Preview:** title, uploader, duration, likes when present. You confirm unless `--yes`.
 

@@ -38,6 +38,9 @@ DEB_GUI_RECOMMENDS = (
     "libwayland-cursor0",
     "libglib2.0-0t64 | libglib2.0-0",  # renamed in the 64-bit time_t transition
 )
+# yt-dlp merges separate video and audio (Twitter/X) with it; both modes work without it.
+DEB_MEDIA_RECOMMENDS = ("ffmpeg",)
+ARCH_MEDIA_OPTDEPENDS = ("ffmpeg",)
 ARCH_GUI_OPTDEPENDS = (
     "libglvnd",
     "libxcb",
@@ -121,7 +124,7 @@ def build_deb(binary: Path, version: str, dest: Path, deb_arch: str) -> Path:
         _chmod_executable(target)
         (debian / "control").write_text(
             CONTROL_TEMPLATE.format(
-                version=version, deb_arch=deb_arch, recommends=", ".join(DEB_GUI_RECOMMENDS)
+                version=version, deb_arch=deb_arch, recommends=", ".join(DEB_GUI_RECOMMENDS + DEB_MEDIA_RECOMMENDS)
             ),
             encoding="utf-8",
         )
@@ -146,7 +149,10 @@ def build_arch_pkg(binary: Path, version: str, dest: Path, arch_arch: str) -> Pa
                 builddate=int(time.time()),
                 size=size,
                 arch_arch=arch_arch,
-                optdepends="".join(f"optdepend = {pkg}: desktop GUI (--gui)\n" for pkg in ARCH_GUI_OPTDEPENDS),
+                optdepends="".join(f"optdepend = {pkg}: desktop GUI (--gui)\n" for pkg in ARCH_GUI_OPTDEPENDS)
+                + "".join(
+                    f"optdepend = {pkg}: best-quality Twitter/X downloads\n" for pkg in ARCH_MEDIA_OPTDEPENDS
+                ),
             ),
             encoding="utf-8",
         )

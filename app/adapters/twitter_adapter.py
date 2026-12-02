@@ -9,7 +9,13 @@ import yt_dlp
 
 from app.domain.errors import DownloadError
 # URL patterns live with the CLI module so both paths accept the same URLs.
-from Twitter.twitter_downloader import TWITTER_URL_REGEX, build_output_template, is_valid_twitter_url  # noqa: F401
+from Twitter.twitter_downloader import (  # noqa: F401
+    FFMPEG_MISSING_NOTICE,
+    TWITTER_URL_REGEX,
+    build_output_template,
+    is_valid_twitter_url,
+    select_format,
+)
 
 
 def fetch_info(url: str) -> dict | None:
@@ -57,10 +63,11 @@ def download_tweet(
 
     download_dir = Path(output_dir)
     download_dir.mkdir(parents=True, exist_ok=True)
+    media_format, has_ffmpeg = select_format()
     saved_files: list[str] = []
     opts: dict = {
         "outtmpl": build_output_template(download_dir, base_name, overwrite),
-        "format": "bestvideo+bestaudio/best",
+        "format": media_format,
         "merge_output_format": "mp4",
         "noplaylist": True,
         # Never resume or reuse leftovers: they may belong to another post with the same title.
@@ -74,6 +81,8 @@ def download_tweet(
     try:
         if on_progress:
             on_progress(0.0, "Starting download…")
+            if not has_ffmpeg:
+                on_progress(0.0, FFMPEG_MISSING_NOTICE)
         with yt_dlp.YoutubeDL(opts) as ydl:
             ydl.download([url])
         saved = saved_files[-1] if saved_files else str(download_dir)

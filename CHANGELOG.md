@@ -28,6 +28,7 @@ All notable changes to this project will be documented in this file.
 - Twitter/X downloads report the saved file path (CLI and GUI history) instead of the folder.
 
 ### Fixed
+- Twitter/X downloads aborted without ffmpeg when the post had separate video and audio formats. A format that already includes audio is used instead, with a notice; the Linux packages recommend ffmpeg and the docs mention it.
 - GUI failed to start when `settings.json` was damaged or held values of the wrong type; defaults are used instead.
 - YouTube CLI crashed with a traceback when the stream list could not be fetched (e.g. bot detection); it now prints the error, and one-shot runs exit with `1`.
 - The Arch package sets its file modes explicitly (`0755` binary, `0644` metadata) instead of copying them from the build machine.

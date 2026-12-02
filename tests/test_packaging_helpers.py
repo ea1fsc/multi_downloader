@@ -106,7 +106,7 @@ def test_arch_package_lists_gui_optdepends(tmp_path) -> None:
     with tarfile.open(dest) as tar:
         pkginfo = tar.extractfile(".PKGINFO").read().decode()
     optdepends = [line.split(" = ", 1)[1].split(":")[0] for line in pkginfo.splitlines() if line.startswith("optdepend")]
-    assert optdepends == list(packager.ARCH_GUI_OPTDEPENDS)
+    assert optdepends == list(packager.ARCH_GUI_OPTDEPENDS + packager.ARCH_MEDIA_OPTDEPENDS)
     assert "depend = glibc" in pkginfo.splitlines()
 
 
@@ -124,7 +124,7 @@ def test_deb_control_recommends_gui_libraries(tmp_path, monkeypatch) -> None:
     packager.build_deb(binary, "1.0", tmp_path / "pkg.deb", "amd64")
     fields = dict(line.split(": ", 1) for line in controls[0].splitlines() if ": " in line and not line.startswith(" "))
     assert fields["Depends"] == "libc6"
-    assert fields["Recommends"].split(", ") == list(packager.DEB_GUI_RECOMMENDS)
+    assert fields["Recommends"].split(", ") == list(packager.DEB_GUI_RECOMMENDS + packager.DEB_MEDIA_RECOMMENDS)
 
 
 def test_pkgbuild_optdepends_match_packager() -> None:
@@ -132,5 +132,5 @@ def test_pkgbuild_optdepends_match_packager() -> None:
 
     packager = _load_packager()
     pkgbuild = (ROOT / "packaging" / "linux" / "PKGBUILD").read_text(encoding="utf-8")
-    listed = re.findall(r"^\s+'([^:']+): desktop GUI", pkgbuild, re.MULTILINE)
-    assert listed == list(packager.ARCH_GUI_OPTDEPENDS)
+    listed = re.findall(r"^\s+'([^:']+): (?:desktop GUI|best-quality)", pkgbuild, re.MULTILINE)
+    assert listed == list(packager.ARCH_GUI_OPTDEPENDS + packager.ARCH_MEDIA_OPTDEPENDS)

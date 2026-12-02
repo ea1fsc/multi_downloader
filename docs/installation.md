@@ -6,6 +6,7 @@ Run from a clone of this repository. There is no Docker image and no published p
 
 - Python **3.12 or newer** (`.python-version` pins `3.12.4`)
 - [uv](https://docs.astral.sh/uv/) (recommended), or `pip` and a virtual environment
+- [ffmpeg](https://ffmpeg.org/download.html) on `PATH` (optional): merges separate video and audio for best-quality Twitter/X downloads (`apt install ffmpeg`, `pacman -S ffmpeg`, `brew install ffmpeg`, `winget install ffmpeg`)
 - Network when you install packages and when you download media
 
 ## 1. Get the source

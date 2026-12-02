@@ -7,7 +7,7 @@ arch=('x86_64' 'aarch64')
 url="https://github.com/ea1fsc/multi_downloader"
 license=('GPL3')
 depends=('glibc')
-# Keep in sync with ARCH_GUI_OPTDEPENDS in packaging/make_linux_packages.py.
+# Keep in sync with ARCH_GUI_OPTDEPENDS and ARCH_MEDIA_OPTDEPENDS in packaging/make_linux_packages.py.
 optdepends=(
   'libglvnd: desktop GUI (--gui)'
   'libxcb: desktop GUI (--gui)'
@@ -22,6 +22,7 @@ optdepends=(
   'dbus: desktop GUI (--gui)'
   'wayland: desktop GUI (--gui)'
   'glib2: desktop GUI (--gui)'
+  'ffmpeg: best-quality Twitter/X downloads'
 )
 options=('!strip' '!debug')
 source=("multi-downloader")

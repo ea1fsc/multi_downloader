@@ -435,3 +435,11 @@ def test_twitter_collision_policy_with_real_ytdlp(tmp_path, overwrite, name):
     assert saved == str(out / name)
     assert (out / name).read_bytes() == b"NEW CONTENT"
     assert (out / "same.mp4").read_bytes() == (b"NEW CONTENT" if overwrite else b"OLD")
+
+
+@pytest.mark.parametrize(
+    "available, expected", [(True, "bestvideo+bestaudio/best"), (False, "best/bestvideo+bestaudio")]
+)
+def test_twitter_format_depends_on_ffmpeg(monkeypatch, available, expected):
+    monkeypatch.setattr(tw, "FFmpegPostProcessor", lambda: type("PP", (), {"available": available})())
+    assert tw.select_format() == (expected, available)
